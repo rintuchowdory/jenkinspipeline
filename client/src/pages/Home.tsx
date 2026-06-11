@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { PipelineFlow } from "@/components/PipelineFlow";
+import { SetupGuide } from "@/components/SetupGuide";
 
 /**
  * Design Philosophy: Technical Minimalism
@@ -285,6 +286,9 @@ export default function Home() {
             />
           </div>
         </section>
+
+        {/* Setup Guide */}
+        <SetupGuide />
 
         {/* Code Comparison */}
         <section className="mb-16">
