@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Copy, Check } from "lucide-react";
 import { useState } from "react";
+import { PipelineFlow } from "@/components/PipelineFlow";
 
 /**
  * Design Philosophy: Technical Minimalism
@@ -237,6 +238,9 @@ export default function Home() {
       </header>
 
       <main className="container py-12">
+        {/* Pipeline Flow Visualization */}
+        <PipelineFlow />
+
         {/* Feature Comparison Grid */}
         <section className="mb-16">
           <h2 className="text-2xl font-bold text-slate-900 mb-6">
