@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, Lock, Bug, Package, Zap } from "lucide-react";
+import { StageDetailsModal } from "./StageDetailsModal";
+import { stageDetailsMap } from "@/lib/stageDetails";
 
 /**
  * Design Philosophy: Technical Minimalism
@@ -9,6 +11,7 @@ import { ChevronRight, Lock, Bug, Package, Zap } from "lucide-react";
  * - Monospace typography for stage names
  * - Teal accents for visual emphasis
  * - Smooth transitions and staggered animations
+ * - Clickable stages that open detailed information modal
  */
 
 interface PipelineStage {
@@ -85,6 +88,7 @@ interface StageNodeProps {
   index: number;
   totalStages: number;
   isAnimating: boolean;
+  onStageClick: (stageName: string) => void;
 }
 
 function StageNode({
@@ -92,12 +96,14 @@ function StageNode({
   index,
   totalStages,
   isAnimating,
+  onStageClick,
 }: StageNodeProps) {
   const animationDelay = index * 150;
 
   return (
-    <div
-      className="flex items-center gap-3 opacity-0 animate-in fade-in slide-in-from-left"
+    <button
+      onClick={() => onStageClick(stage.name)}
+      className="w-full text-left flex items-center gap-3 opacity-0 animate-in fade-in slide-in-from-left hover:opacity-90 transition-opacity"
       style={{
         animationDelay: `${animationDelay}ms`,
         animationDuration: "600ms",
@@ -105,14 +111,14 @@ function StageNode({
       }}
     >
       <div
-        className={`${stage.color} rounded-lg p-3 flex items-center justify-center transition-all duration-300 hover:shadow-lg hover:scale-110`}
+        className={`${stage.color} rounded-lg p-3 flex items-center justify-center transition-all duration-300 hover:shadow-lg hover:scale-110 cursor-pointer`}
       >
         <div className="text-slate-700">{stage.icon}</div>
       </div>
 
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
-          <p className="font-mono font-semibold text-slate-900 text-sm">
+          <p className="font-mono font-semibold text-slate-900 text-sm hover:text-teal-600 transition-colors">
             {stage.name}
           </p>
           {stage.isNew && (
@@ -136,7 +142,7 @@ function StageNode({
           <ChevronRight className="w-5 h-5 text-slate-400" />
         </div>
       )}
-    </div>
+    </button>
   );
 }
 
@@ -144,12 +150,14 @@ interface PipelineFlowProps {
   title: string;
   stages: PipelineStage[];
   isAnimating: boolean;
+  onStageClick: (stageName: string) => void;
 }
 
 function PipelineFlowDiagram({
   title,
   stages,
   isAnimating,
+  onStageClick,
 }: PipelineFlowProps) {
   return (
     <div className="space-y-4">
@@ -163,6 +171,7 @@ function PipelineFlowDiagram({
               index={index}
               totalStages={stages.length}
               isAnimating={isAnimating}
+              onStageClick={onStageClick}
             />
           ))}
         </div>
@@ -196,16 +205,26 @@ function PipelineFlowDiagram({
 
 export function PipelineFlow() {
   const [isAnimating, setIsAnimating] = useState(true);
+  const [selectedStage, setSelectedStage] = useState<string | null>(null);
 
   const handleReplay = () => {
     setIsAnimating(false);
     setTimeout(() => setIsAnimating(true), 100);
   };
 
+  const handleStageClick = (stageName: string) => {
+    setSelectedStage(stageName);
+  };
+
   return (
     <section className="mb-16">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-slate-900">Pipeline Flow</h2>
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">Pipeline Flow</h2>
+          <p className="text-sm text-slate-600 mt-1">
+            Click on any stage to view detailed configuration, required plugins, and troubleshooting tips
+          </p>
+        </div>
         <button
           onClick={handleReplay}
           className="px-4 py-2 text-sm font-medium text-teal-600 bg-teal-50 rounded-lg hover:bg-teal-100 transition-colors border border-teal-200"
@@ -219,13 +238,22 @@ export function PipelineFlow() {
           title="Original Pipeline"
           stages={oldPipelineStages}
           isAnimating={isAnimating}
+          onStageClick={handleStageClick}
         />
         <PipelineFlowDiagram
           title="Modernized Pipeline"
           stages={newPipelineStages}
           isAnimating={isAnimating}
+          onStageClick={handleStageClick}
         />
       </div>
+
+      {/* Stage Details Modal */}
+      <StageDetailsModal
+        isOpen={selectedStage !== null}
+        stage={selectedStage ? stageDetailsMap[selectedStage] : null}
+        onClose={() => setSelectedStage(null)}
+      />
 
       {/* Comparison insights */}
       <Card className="mt-8 p-6 border-slate-200 bg-gradient-to-br from-slate-50 to-slate-100">
