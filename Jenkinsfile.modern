@@ -1,0 +1,77 @@
+pipeline {
+    agent {
+        docker {
+            image 'maven:3.8.6-openjdk-11-slim'
+            args '-v $HOME/.m2:/root/.m2'
+        }
+    }
+
+    environment {
+        APP_NAME = 'my-modern-application'
+        VERSION = "${env.BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Checking out code from SCM...'
+                checkout scm
+            }
+        }
+
+        stage('Build') {
+            steps {
+                echo 'Building application with Maven...'
+                sh 'mvn clean package -DskipTests'
+            }
+        }
+
+        stage('Test') {
+            agent {
+                docker {
+                    image 'maven:3.8.6-openjdk-11-slim'
+                    args '-v $HOME/.m2:/root/.m2'
+                }
+            }
+            steps {
+                echo 'Running unit and integration tests...'
+                sh 'mvn test'
+            }
+        }
+
+        stage('Security Scan') {
+            agent {
+                docker {
+                    image 'owasp/zap2docker-stable'
+                }
+            }
+            steps {
+                echo 'Performing security scan with OWASP ZAP (example)...'
+                // Placeholder for actual security scanning commands
+                sh 'zap.sh -cmd -quickurl http://localhost:8080 -quickprogress -quickout /zap/report.html'
+                archiveArtifacts artifacts: 'report.html', fingerprint: true
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo 'Deploying application to target environment...'
+                // Placeholder for actual deployment commands (e.g., to Kubernetes, AWS S3, etc.)
+                echo "Deploying ${env.APP_NAME}:${env.VERSION}"
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Always run cleanup actions...'
+            cleanWs()
+        }
+        success {
+            echo 'Pipeline successfully completed!'
+        }
+        failure {
+            echo 'Pipeline failed. Check logs for details.'
+        }
+    }
+}
