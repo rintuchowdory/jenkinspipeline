@@ -1,20 +1,31 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Copy, Check, ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Copy, Check, Search, X } from "lucide-react";
+import { useState, useMemo } from "react";
 
 /**
  * Design Philosophy: Technical Minimalism
- * - Clean tabbed interface for different integration scenarios
+ * - Clean search and filter interface for integration discovery
  * - Monospace code blocks with copy functionality
- * - Clear documentation with external references
+ * - Category-based filtering for quick navigation
+ * - Real-time search across all integration content
  */
 
 interface CodeBlockProps {
   code: string;
   language: string;
   title: string;
+}
+
+interface IntegrationItem {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  tags: string[];
+  content: CodeBlockProps[];
+  instructions?: string[];
 }
 
 function CodeBlock({ code, language, title }: CodeBlockProps) {
@@ -54,44 +65,17 @@ function CodeBlock({ code, language, title }: CodeBlockProps) {
   );
 }
 
-export function IntegrationExamples() {
-  return (
-    <section className="mb-16">
-      <h2 className="text-2xl font-bold text-slate-900 mb-2">
-        Integration Examples
-      </h2>
-      <p className="text-slate-600 mb-6">
-        Connect your modernized Jenkins pipeline with popular deployment
-        platforms and tools. Choose your integration scenario below.
-      </p>
-
-      <Tabs defaultValue="kubernetes" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="kubernetes">Kubernetes</TabsTrigger>
-          <TabsTrigger value="aws">AWS</TabsTrigger>
-          <TabsTrigger value="docker-registry">Docker Registry</TabsTrigger>
-          <TabsTrigger value="github-actions">GitHub Actions</TabsTrigger>
-        </TabsList>
-
-        {/* Kubernetes Tab */}
-        <TabsContent value="kubernetes" className="space-y-6 mt-6">
-          <Card className="p-6 border-slate-200">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">
-              Kubernetes Deployment Integration
-            </h3>
-            <p className="text-slate-700 mb-6">
-              Deploy your application to Kubernetes clusters directly from your
-              Jenkins pipeline. This example shows how to use kubectl to apply
-              deployments and manage rolling updates.
-            </p>
-
-            <div className="space-y-6">
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  1. Jenkinsfile Deployment Stage
-                </h4>
-                <CodeBlock
-                  code={`stage('Deploy to Kubernetes') {
+const integrationItems: IntegrationItem[] = [
+  {
+    id: "k8s-deployment",
+    category: "Kubernetes",
+    title: "Kubernetes Deployment Integration",
+    description:
+      "Deploy your application to Kubernetes clusters directly from your Jenkins pipeline.",
+    tags: ["kubernetes", "deployment", "kubectl", "container orchestration"],
+    content: [
+      {
+        code: `stage('Deploy to Kubernetes') {
     when {
         branch 'main'
     }
@@ -109,18 +93,12 @@ export function IntegrationExamples() {
             }
         }
     }
-}`}
-                  language="groovy"
-                  title="Kubernetes Deployment"
-                />
-              </div>
-
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  2. Kubernetes Deployment YAML
-                </h4>
-                <CodeBlock
-                  code={`apiVersion: apps/v1
+}`,
+        language: "groovy",
+        title: "Kubernetes Deployment Stage",
+      },
+      {
+        code: `apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: my-app
@@ -130,11 +108,6 @@ spec:
   selector:
     matchLabels:
       app: my-app
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
   template:
     metadata:
       labels:
@@ -144,71 +117,29 @@ spec:
       - name: my-app
         image: docker.io/myrepo/my-app:latest
         ports:
-        - containerPort: 8080
-        env:
-        - name: ENVIRONMENT
-          value: "production"
-        resources:
-          requests:
-            memory: "256Mi"
-            cpu: "250m"
-          limits:
-            memory: "512Mi"
-            cpu: "500m"
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 8080
-          initialDelaySeconds: 30
-          periodSeconds: 10`}
-                  language="yaml"
-                  title="Kubernetes Deployment Manifest"
-                />
-              </div>
-
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  3. Setup Instructions
-                </h4>
-                <ol className="space-y-2 text-sm text-slate-700 list-decimal list-inside">
-                  <li>
-                    Create a kubeconfig file and store it as a Jenkins credential
-                  </li>
-                  <li>Install kubectl on your Jenkins agents</li>
-                  <li>
-                    Create a Kubernetes Deployment YAML file in your repository
-                  </li>
-                  <li>
-                    Update the image name and namespace in the deployment stage
-                  </li>
-                  <li>
-                    Configure RBAC permissions for the Jenkins service account
-                  </li>
-                </ol>
-              </div>
-            </div>
-          </Card>
-        </TabsContent>
-
-        {/* AWS Tab */}
-        <TabsContent value="aws" className="space-y-6 mt-6">
-          <Card className="p-6 border-slate-200">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">
-              AWS Deployment Integration
-            </h3>
-            <p className="text-slate-700 mb-6">
-              Deploy your application to AWS services including EC2, ECS, and
-              Elastic Beanstalk. This example covers multiple deployment
-              strategies.
-            </p>
-
-            <div className="space-y-6">
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  1. Deploy to ECS (Elastic Container Service)
-                </h4>
-                <CodeBlock
-                  code={`stage('Deploy to AWS ECS') {
+        - containerPort: 8080`,
+        language: "yaml",
+        title: "Kubernetes Deployment Manifest",
+      },
+    ],
+    instructions: [
+      "Create a kubeconfig file and store it as a Jenkins credential",
+      "Install kubectl on your Jenkins agents",
+      "Create a Kubernetes Deployment YAML file in your repository",
+      "Update the image name and namespace in the deployment stage",
+      "Configure RBAC permissions for the Jenkins service account",
+    ],
+  },
+  {
+    id: "aws-ecs",
+    category: "AWS",
+    title: "Deploy to AWS ECS",
+    description:
+      "Deploy your application to Amazon Elastic Container Service (ECS).",
+    tags: ["aws", "ecs", "container", "deployment", "elastic"],
+    content: [
+      {
+        code: `stage('Deploy to AWS ECS') {
     when {
         branch 'main'
     }
@@ -233,27 +164,25 @@ spec:
                       --service my-app-service \\
                       --task-definition my-app-task \\
                       --force-new-deployment
-                    
-                    # Wait for deployment to complete
-                    aws ecs wait services-stable \\
-                      --cluster production-cluster \\
-                      --services my-app-service
                 '''
             }
         }
     }
-}`}
-                  language="groovy"
-                  title="AWS ECS Deployment"
-                />
-              </div>
-
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  2. Deploy to Elastic Beanstalk
-                </h4>
-                <CodeBlock
-                  code={`stage('Deploy to Elastic Beanstalk') {
+}`,
+        language: "groovy",
+        title: "AWS ECS Deployment",
+      },
+    ],
+  },
+  {
+    id: "aws-beanstalk",
+    category: "AWS",
+    title: "Deploy to AWS Elastic Beanstalk",
+    description: "Deploy your application to AWS Elastic Beanstalk environment.",
+    tags: ["aws", "elastic beanstalk", "deployment", "paas"],
+    content: [
+      {
+        code: `stage('Deploy to Elastic Beanstalk') {
     when {
         branch 'main'
     }
@@ -266,99 +195,30 @@ spec:
             ]) {
                 sh '''
                     export AWS_DEFAULT_REGION=us-east-1
-                    
-                    # Install EB CLI
                     pip install awsebcli
-                    
-                    # Create deployment package
                     zip -r my-app-\${BUILD_NUMBER}.zip . -x ".*"
-                    
-                    # Upload to S3
-                    aws s3 cp my-app-\${BUILD_NUMBER}.zip \\
-                      s3://my-app-deployments/
-                    
-                    # Deploy to Elastic Beanstalk
-                    eb deploy production-env \\
-                      --version-label v\${BUILD_NUMBER}
+                    aws s3 cp my-app-\${BUILD_NUMBER}.zip s3://my-app-deployments/
+                    eb deploy production-env --version-label v\${BUILD_NUMBER}
                 '''
             }
         }
     }
-}`}
-                  language="groovy"
-                  title="AWS Elastic Beanstalk Deployment"
-                />
-              </div>
-
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  3. AWS IAM Policy for Jenkins
-                </h4>
-                <CodeBlock
-                  code={`{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": [
-        "ecs:RegisterTaskDefinition",
-        "ecs:UpdateService",
-        "ecs:DescribeServices",
-        "ecs:DescribeTaskDefinition"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Effect": "Allow",
-      "Action": [
-        "iam:PassRole"
-      ],
-      "Resource": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole"
-    },
-    {
-      "Effect": "Allow",
-      "Action": [
-        "s3:PutObject",
-        "s3:GetObject"
-      ],
-      "Resource": "arn:aws:s3:::my-app-deployments/*"
-    },
-    {
-      "Effect": "Allow",
-      "Action": [
-        "elasticbeanstalk:*"
-      ],
-      "Resource": "*"
-    }
-  ]
-}`}
-                  language="json"
-                  title="AWS IAM Policy"
-                />
-              </div>
-            </div>
-          </Card>
-        </TabsContent>
-
-        {/* Docker Registry Tab */}
-        <TabsContent value="docker-registry" className="space-y-6 mt-6">
-          <Card className="p-6 border-slate-200">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">
-              Docker Registry Integration
-            </h3>
-            <p className="text-slate-700 mb-6">
-              Push Docker images to registries like Docker Hub, Amazon ECR, or
-              private registries. Includes image tagging and vulnerability
-              scanning.
-            </p>
-
-            <div className="space-y-6">
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  1. Build and Push to Docker Hub
-                </h4>
-                <CodeBlock
-                  code={`stage('Build Docker Image') {
+}`,
+        language: "groovy",
+        title: "Elastic Beanstalk Deployment",
+      },
+    ],
+  },
+  {
+    id: "docker-hub",
+    category: "Docker Registry",
+    title: "Push to Docker Hub",
+    description:
+      "Build and push Docker images to Docker Hub registry.",
+    tags: ["docker", "registry", "docker hub", "image", "container"],
+    content: [
+      {
+        code: `stage('Build Docker Image') {
     steps {
         echo 'Building Docker image...'
         script {
@@ -370,12 +230,12 @@ spec:
     }
 }
 
-stage('Push to Docker Registry') {
+stage('Push to Docker Hub') {
     when {
         branch 'main'
     }
     steps {
-        echo 'Pushing Docker image to registry...'
+        echo 'Pushing Docker image to Docker Hub...'
         script {
             withCredentials([usernamePassword(
                 credentialsId: 'docker-hub-credentials',
@@ -391,18 +251,22 @@ stage('Push to Docker Registry') {
             }
         }
     }
-}`}
-                  language="groovy"
-                  title="Docker Hub Push"
-                />
-              </div>
-
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  2. Push to Amazon ECR
-                </h4>
-                <CodeBlock
-                  code={`stage('Push to Amazon ECR') {
+}`,
+        language: "groovy",
+        title: "Docker Hub Push",
+      },
+    ],
+  },
+  {
+    id: "amazon-ecr",
+    category: "Docker Registry",
+    title: "Push to Amazon ECR",
+    description:
+      "Build and push Docker images to Amazon Elastic Container Registry.",
+    tags: ["aws", "ecr", "docker", "registry", "image"],
+    content: [
+      {
+        code: `stage('Push to Amazon ECR') {
     when {
         branch 'main'
     }
@@ -421,77 +285,31 @@ stage('Push to Docker Registry') {
                       --username AWS \\
                       --password-stdin 123456789.dkr.ecr.us-east-1.amazonaws.com
                     
-                    # Tag image for ECR
+                    # Tag and push image
                     docker tag my-app:\${BUILD_NUMBER} \\
                       123456789.dkr.ecr.us-east-1.amazonaws.com/my-app:\${BUILD_NUMBER}
-                    
-                    # Push to ECR
                     docker push \\
                       123456789.dkr.ecr.us-east-1.amazonaws.com/my-app:\${BUILD_NUMBER}
                 '''
             }
         }
     }
-}`}
-                  language="groovy"
-                  title="Amazon ECR Push"
-                />
-              </div>
-
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  3. Image Scanning and Cleanup
-                </h4>
-                <CodeBlock
-                  code={`stage('Scan Docker Image') {
-    steps {
-        echo 'Scanning Docker image for vulnerabilities...'
-        script {
-            sh '''
-                # Using Trivy for image scanning
-                trivy image --severity HIGH,CRITICAL \\
-                  myrepo/my-app:\${BUILD_NUMBER} || true
-            '''
-        }
-    }
-}
-
-post {
-    always {
-        echo 'Cleaning up Docker images...'
-        sh '''
-            docker rmi myrepo/my-app:\${BUILD_NUMBER} || true
-            docker rmi myrepo/my-app:latest || true
-        '''
-    }
-}`}
-                  language="groovy"
-                  title="Image Scanning and Cleanup"
-                />
-              </div>
-            </div>
-          </Card>
-        </TabsContent>
-
-        {/* GitHub Actions Tab */}
-        <TabsContent value="github-actions" className="space-y-6 mt-6">
-          <Card className="p-6 border-slate-200">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">
-              GitHub Actions Integration
-            </h3>
-            <p className="text-slate-700 mb-6">
-              Trigger Jenkins pipelines from GitHub Actions or integrate Jenkins
-              results back into GitHub. Includes status checks and pull request
-              comments.
-            </p>
-
-            <div className="space-y-6">
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  1. Trigger Jenkins from GitHub Actions
-                </h4>
-                <CodeBlock
-                  code={`name: Trigger Jenkins Pipeline
+}`,
+        language: "groovy",
+        title: "Amazon ECR Push",
+      },
+    ],
+  },
+  {
+    id: "github-actions",
+    category: "GitHub Actions",
+    title: "GitHub Actions Integration",
+    description:
+      "Trigger Jenkins pipelines from GitHub Actions and update commit status.",
+    tags: ["github", "github actions", "ci/cd", "webhook", "automation"],
+    content: [
+      {
+        code: `name: Trigger Jenkins Pipeline
 
 on:
   push:
@@ -514,132 +332,164 @@ jobs:
                 {"name": "GIT_COMMIT", "value": "\${{ github.sha }}"}
               ]
             }' \\
-            https://jenkins.example.com/job/my-app-pipeline/buildWithParameters
-      
-      - name: Wait for Jenkins Build
-        run: |
-          # Poll Jenkins API for build status
-          BUILD_URL="https://jenkins.example.com/job/my-app-pipeline/lastBuild/api/json"
-          
-          for i in {1..60}; do
-            STATUS=\$(curl -s -H "Authorization: Bearer \${{ secrets.JENKINS_TOKEN }}" \\
-              \$BUILD_URL | jq -r '.result')
-            
-            if [ "\$STATUS" == "SUCCESS" ]; then
-              echo "Build succeeded!"
-              exit 0
-            elif [ "\$STATUS" == "FAILURE" ]; then
-              echo "Build failed!"
-              exit 1
-            fi
-            
-            sleep 10
-          done`}
-                  language="yaml"
-                  title="GitHub Actions Workflow"
-                />
-              </div>
+            https://jenkins.example.com/job/my-app-pipeline/buildWithParameters`,
+        language: "yaml",
+        title: "GitHub Actions Workflow",
+      },
+    ],
+  },
+];
 
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  2. Jenkins Webhook for GitHub Status Checks
-                </h4>
-                <CodeBlock
-                  code={`stage('Update GitHub Status') {
-    steps {
-        script {
-            withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
-                sh '''
-                    REPO="owner/repo"
-                    COMMIT=\${GIT_COMMIT}
-                    
-                    # Update commit status
-                    curl -X POST \\
-                      -H "Authorization: token \${GITHUB_TOKEN}" \\
-                      -H "Accept: application/vnd.github.v3+json" \\
-                      https://api.github.com/repos/\${REPO}/statuses/\${COMMIT} \\
-                      -d '{
-                        "state": "pending",
-                        "description": "Build in progress",
-                        "context": "continuous-integration/jenkins",
-                        "target_url": "\${BUILD_URL}"
-                      }'
-                '''
-            }
-        }
-    }
-}
+const categories = [
+  "All",
+  ...Array.from(new Set(integrationItems.map((item) => item.category))),
+];
 
-post {
-    success {
-        script {
-            withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
-                sh '''
-                    curl -X POST \\
-                      -H "Authorization: token \${GITHUB_TOKEN}" \\
-                      -H "Accept: application/vnd.github.v3+json" \\
-                      https://api.github.com/repos/owner/repo/statuses/\${GIT_COMMIT} \\
-                      -d '{
-                        "state": "success",
-                        "description": "Build successful",
-                        "context": "continuous-integration/jenkins"
-                      }'
-                '''
-            }
-        }
-    }
-    failure {
-        script {
-            withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
-                sh '''
-                    curl -X POST \\
-                      -H "Authorization: token \${GITHUB_TOKEN}" \\
-                      -H "Accept: application/vnd.github.v3+json" \\
-                      https://api.github.com/repos/owner/repo/statuses/\${GIT_COMMIT} \\
-                      -d '{
-                        "state": "failure",
-                        "description": "Build failed",
-                        "context": "continuous-integration/jenkins"
-                      }'
-                '''
-            }
-        }
-    }
-}`}
-                  language="groovy"
-                  title="Jenkins GitHub Status Update"
-                />
-              </div>
+export function IntegrationExamples() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
 
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-3">
-                  3. Setup Instructions
-                </h4>
-                <ol className="space-y-2 text-sm text-slate-700 list-decimal list-inside">
-                  <li>
-                    Generate a Jenkins API token in Jenkins user settings
-                  </li>
-                  <li>
-                    Add the token as a GitHub secret (JENKINS_TOKEN)
-                  </li>
-                  <li>
-                    Create a GitHub personal access token with repo scope
-                  </li>
-                  <li>
-                    Add GitHub token as Jenkins credential (github-token)
-                  </li>
-                  <li>
-                    Configure GitHub webhook pointing to Jenkins
-                  </li>
-                  <li>
-                    Update repository owner and names in the workflows
-                  </li>
-                </ol>
-              </div>
+  const filteredItems = useMemo(() => {
+    return integrationItems.filter((item) => {
+      const matchesCategory =
+        selectedCategory === "All" || item.category === selectedCategory;
+      const matchesSearch =
+        searchQuery === "" ||
+        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.tags.some((tag) =>
+          tag.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      return matchesCategory && matchesSearch;
+    });
+  }, [searchQuery, selectedCategory]);
+
+  return (
+    <section className="mb-16">
+      <h2 className="text-2xl font-bold text-slate-900 mb-2">
+        Integration Examples
+      </h2>
+      <p className="text-slate-600 mb-6">
+        Connect your modernized Jenkins pipeline with popular deployment
+        platforms and tools. Search or filter to find specific integrations.
+      </p>
+
+      {/* Search and Filter Section */}
+      <Card className="p-6 border-slate-200 mb-6 bg-slate-50">
+        <div className="space-y-4">
+          {/* Search Bar */}
+          <div className="relative">
+            <Search className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+            <Input
+              type="text"
+              placeholder="Search integrations (e.g., Kubernetes, AWS, Docker)..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 pr-10 py-2 border-slate-300"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            )}
+          </div>
+
+          {/* Category Filters */}
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-slate-900">Filter by Category:</p>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => setSelectedCategory(category)}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    selectedCategory === category
+                      ? "bg-teal-600 text-white"
+                      : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
             </div>
+          </div>
+
+          {/* Results Count */}
+          <p className="text-xs text-slate-600">
+            {filteredItems.length} integration
+            {filteredItems.length !== 1 ? "s" : ""} found
+          </p>
+        </div>
+      </Card>
+
+      {/* Integration Items */}
+      <div className="space-y-6">
+        {filteredItems.length > 0 ? (
+          filteredItems.map((item) => (
+            <Card key={item.id} className="p-6 border-slate-200">
+              <div className="space-y-4">
+                {/* Header */}
+                <div>
+                  <div className="flex items-start justify-between mb-2">
+                    <h3 className="text-lg font-semibold text-slate-900">
+                      {item.title}
+                    </h3>
+                    <Badge variant="outline" className="text-xs">
+                      {item.category}
+                    </Badge>
+                  </div>
+                  <p className="text-slate-700 mb-3">{item.description}</p>
+
+                  {/* Tags */}
+                  <div className="flex flex-wrap gap-2">
+                    {item.tags.map((tag) => (
+                      <Badge key={tag} variant="secondary" className="text-xs">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Code Blocks */}
+                <div className="space-y-4 border-t border-slate-200 pt-4">
+                  {item.content.map((block, idx) => (
+                    <CodeBlock
+                      key={idx}
+                      code={block.code}
+                      language={block.language}
+                      title={block.title}
+                    />
+                  ))}
+                </div>
+
+                {/* Instructions */}
+                {item.instructions && item.instructions.length > 0 && (
+                  <div className="border-t border-slate-200 pt-4">
+                    <h4 className="font-semibold text-slate-900 mb-3">
+                      Setup Instructions:
+                    </h4>
+                    <ol className="space-y-2 text-sm text-slate-700 list-decimal list-inside">
+                      {item.instructions.map((instruction, idx) => (
+                        <li key={idx}>{instruction}</li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            </Card>
+          ))
+        ) : (
+          <Card className="p-8 border-slate-200 text-center">
+            <p className="text-slate-600 mb-2">No integrations found</p>
+            <p className="text-sm text-slate-500">
+              Try adjusting your search or filter criteria
+            </p>
           </Card>
-        </TabsContent>
-      </Tabs>
+        )}
+      </div>
 
       {/* Quick Reference Card */}
       <Card className="mt-8 p-6 border-slate-200 bg-gradient-to-br from-slate-50 to-transparent">
@@ -653,7 +503,7 @@ post {
             </p>
             <ul className="space-y-1 text-sm text-slate-700">
               <li>✓ Set up credentials in Jenkins Credential Store</li>
-              <li>✓ Install required CLI tools (kubectl, aws-cli, etc.)</li>
+              <li>✓ Install required CLI tools</li>
               <li>✓ Configure IAM/RBAC permissions</li>
               <li>✓ Test credentials with manual commands</li>
             </ul>
