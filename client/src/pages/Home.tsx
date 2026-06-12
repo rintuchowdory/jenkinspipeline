@@ -4,6 +4,7 @@ import { Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { PipelineFlow } from "@/components/PipelineFlow";
 import { SetupGuide } from "@/components/SetupGuide";
+import { JenkinsfileExport } from "@/components/JenkinsfileExport";
 
 /**
  * Design Philosophy: Technical Minimalism
@@ -289,6 +290,9 @@ export default function Home() {
 
         {/* Setup Guide */}
         <SetupGuide />
+
+        {/* Jenkinsfile Export */}
+        <JenkinsfileExport />
 
         {/* Code Comparison */}
         <section className="mb-16">
