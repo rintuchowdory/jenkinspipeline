@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PipelineFlow } from "@/components/PipelineFlow";
 import { SetupGuide } from "@/components/SetupGuide";
 import { JenkinsfileExport } from "@/components/JenkinsfileExport";
+import { IntegrationExamples } from "@/components/IntegrationExamples";
 
 /**
  * Design Philosophy: Technical Minimalism
@@ -293,6 +294,9 @@ export default function Home() {
 
         {/* Jenkinsfile Export */}
         <JenkinsfileExport />
+
+        {/* Integration Examples */}
+        <IntegrationExamples />
 
         {/* Code Comparison */}
         <section className="mb-16">
